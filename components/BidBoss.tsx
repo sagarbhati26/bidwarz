@@ -144,12 +144,12 @@ function RevealPanel({ snapshot, room }: { snapshot: RoomSnapshot; room: Auction
   const difference = total - unit.highestBid;
 
   return <section className={`panel reveal-panel${snapshot.revealCount ? " revealing" : ""}`} aria-live="polite">
+    <div className="reveal-scroll">
     {!snapshot.revealStarted ? <>
       <div className="reveal-stamp">{unit.sold ? "SOLD!" : "NO SALE"}</div>
       <div className="reveal-headline">{unit.sold ? <><strong>{winner?.name ?? "A rival"}</strong> won this unit</> : "Everyone passed on this unit"}</div>
       {unit.sold && <div className="reveal-paid">Winning bid <strong>{money(unit.highestBid)}</strong></div>}
       <p className="reveal-prompt">The bidding is over. Want to see what was hiding inside?</p>
-      <button className="primary reveal-cta" onClick={() => room.revealContents()}>See what was inside <span>✦</span></button>
     </> : <>
       <div className="reveal-stamp">UNIT {unit.id} · THE REVEAL</div>
       <div className="reveal-headline">{complete ? "Look at that haul!" : "The unit is opening…"}</div>
@@ -157,9 +157,11 @@ function RevealPanel({ snapshot, room }: { snapshot: RoomSnapshot; room: Auction
       {complete && <>
         <div className="reveal-math"><div><span>Resale value</span><strong>{money(total)}</strong></div>{unit.sold && <><div><span>{winner?.id === snapshot.humanId ? "You paid" : `${winner?.name ?? "Winner"} paid`}</span><strong>{money(unit.highestBid)}</strong></div><div className={difference >= 0 ? "positive" : "negative"}><span>{difference >= 0 ? "Profit" : "Loss"}</span><strong>{difference >= 0 ? "+" : "−"}{money(Math.abs(difference))}</strong></div></>}{unit.passed && <div className="positive"><span>Left behind</span><strong>{money(total)}</strong></div>}</div>
         <p className="reveal-verdict">{unit.passed ? "No one took the gamble. The next unit is up!" : winner?.id === snapshot.humanId ? difference >= 0 ? "Nice eye! That one paid off." : "A risky buy. On to the next one!" : difference >= 0 ? `${winner?.name ?? "The winner"} spotted a great deal.` : `Oof! ${winner?.name ?? "The winner"} paid more than the haul is worth.`}</p>
-        <button className="primary reveal-cta" onClick={() => room.continueAfterReveal()}>{snapshot.unitIndex + 1 >= snapshot.unitCount ? "See level results" : "Next unit"} <span>▶</span></button>
       </>}
     </>}
+    </div>
+    {!snapshot.revealStarted && <button className="primary reveal-cta" onClick={() => room.revealContents()}>See what was inside <span>✦</span></button>}
+    {snapshot.revealStarted && complete && <button className="primary reveal-cta" onClick={() => room.continueAfterReveal()}>{snapshot.unitIndex + 1 >= snapshot.unitCount ? "See level results" : "Next unit"} <span>▶</span></button>}
   </section>;
 }
 

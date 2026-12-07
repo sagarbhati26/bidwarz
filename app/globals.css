@@ -84,17 +84,18 @@ button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--yellow
 .pass-button span { font-size: 16px; }
 .inspection-bid-state { border-color: #685522; background: #f5c54218; }
 .inspection-bid-state strong { color: #ffd34b; }
-.reveal-panel { display: flex; min-height: 365px; flex-direction: column; padding: 21px; border-color: #4b3c5d; background: radial-gradient(ellipse at 92% 0%, #4a294c 0, #261b35 48%, #1a1528 82%); }
+.reveal-panel { display: flex; height: min(560px, calc(100vh - 220px)); min-height: 320px; flex: 0 0 auto; flex-direction: column; overflow: hidden; padding: 21px; border-color: #4b3c5d; background: radial-gradient(ellipse at 92% 0%, #4a294c 0, #261b35 48%, #1a1528 82%); }
 .reveal-panel.revealing { background: radial-gradient(ellipse at 92% 0%, #4a3342 0, #262034 52%, #1a1528 84%); }
+.reveal-scroll { min-height: 0; flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; padding: 0 6px 6px 0; scrollbar-color: #64566e #211a2d; scrollbar-width: thin; }
 .reveal-stamp { color: #ffd34b; font-size: 10px; font-weight: 900; letter-spacing: .15em; text-transform: uppercase; }
 .reveal-headline { margin-top: 12px; font-size: clamp(20px, 2vw, 26px); font-weight: 800; line-height: 1.22; }
 .reveal-headline strong { color: #ffc744; }
 .reveal-paid { margin-top: 13px; color: #aaa2b9; font-size: 11px; }
 .reveal-paid strong { margin-left: 8px; color: #fff; font-size: 20px; }
 .reveal-prompt { margin: auto 0 17px; padding-top: 22px; color: #b9b0c8; font-size: 12px; line-height: 1.6; }
-.reveal-cta { display: flex; width: 100%; min-height: 60px; align-items: center; justify-content: center; gap: 12px; margin-top: auto; border-radius: 15px; background: linear-gradient(#ffda5c, #ffb620); box-shadow: 0 5px 0 #b9790e; font-size: 16px; }
+.reveal-cta { display: flex; width: 100%; min-height: 60px; flex: 0 0 auto; align-items: center; justify-content: center; gap: 12px; margin-top: 10px; border-radius: 15px; background: linear-gradient(#ffda5c, #ffb620); box-shadow: 0 5px 0 #b9790e; font-size: 16px; }
 .reveal-cta span { font-size: 18px; }
-.revealed-items { display: grid; gap: 4px; max-height: 260px; margin: 13px 0; overflow-y: auto; }
+.revealed-items { display: grid; gap: 4px; max-height: none; margin: 13px 0; overflow: visible; }
 .revealed-item { display: grid; grid-template-columns: 30px minmax(0,1fr) auto; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid #45394f; border-radius: 10px; background: #171320ba; }
 .revealed-item span { font-size: 21px; }.revealed-item strong { font-size: 11px; }.revealed-item b { color: #69d69a; font-size: 12px; }
 .reveal-loading { padding: 12px 4px; color: #b4abc1; font-size: 11px; }
@@ -149,7 +150,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--yellow
   .game-grid { grid-template-columns: minmax(0, 1fr); }
   .scene { aspect-ratio: 1.48; }
   .side-column { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
-  .reveal-panel { min-height: 365px; }
+  .reveal-panel { height: min(560px, calc(100vh - 200px)); min-height: 320px; }
 }
 
 @media (max-width: 700px) {
@@ -166,8 +167,8 @@ button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--yellow
   .side-column { display: flex; flex-direction: column; gap: 12px; }
   .phase-card, .reveal-panel, .players-panel { width: 100%; padding: 17px; border-radius: 21px; }
   .players-panel { min-height: 0; }
-  .reveal-panel { min-height: 350px; }
-  .revealed-items { max-height: 240px; }
+  .reveal-panel { height: min(520px, calc(100vh - 190px)); min-height: 320px; }
+  .revealed-items { max-height: none; }
   .scene-caption { gap: 10px; font-size: 9px; }
 }
 
