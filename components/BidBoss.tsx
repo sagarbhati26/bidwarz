@@ -125,12 +125,12 @@ function PlayerList({ players, highBidderId, humanId, passedPlayerIds }: { playe
   const sorted = [...players].sort((a, b) => b.cash - a.cash);
   return <section className="panel players-panel" aria-label="Auction players">
     <h3 className="section-title">The bidders <span>{players.length} at the auction</span></h3>
-    {sorted.map((player) => <div key={player.id} className={`player-row${highBidderId === player.id ? " leading" : ""}`}>
+    <div className="players-grid">{sorted.map((player) => <div key={player.id} className={`player-row${highBidderId === player.id ? " leading" : ""}`}>
       <div className="avatar" aria-hidden="true">{AVATARS[player.id] ?? "🙂"}</div>
-        <div><div className="player-name">{player.name}{player.id === humanId && <span className="you-tag">YOU</span>}</div>
+      <div><div className="player-name">{player.name}{player.id === humanId && <span className="you-tag">YOU</span>}</div>
         <div className="player-sub">{highBidderId === player.id ? "High bidder" : passedPlayerIds.includes(player.id) ? "Passed · watching" : `${player.unitsWon} ${player.unitsWon === 1 ? "unit" : "units"} won`}</div></div>
       <div className={`player-money${highBidderId === player.id ? " leader" : ""}`}>{money(player.cash)}</div>
-    </div>)}
+    </div>)}</div>
   </section>;
 }
 
