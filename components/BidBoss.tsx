@@ -99,11 +99,12 @@ function HomeScreen({ scrap, gear, career, collection, muted, onBuy, onStart, on
         const level = gear[item.key];
         const cost = UPGRADE_PRICES[item.key][level];
         const maxed = level >= item.levels;
-        return <article className={`upgrade-card${maxed ? " maxed" : ""}`} key={item.key}>
-          <div className="upgrade-top"><span className="upgrade-icon">{item.icon}</span><span className="upgrade-level">LVL {level}/{item.levels}</span></div>
+        return <article className={`upgrade-card gear-${item.key}${maxed ? " maxed" : ""}`} data-icon={item.icon} key={item.key}>
+          <div className="upgrade-top"><span className={`upgrade-icon icon-${item.key}`}>{item.icon}</span><span className="upgrade-level">LVL {level}/{item.levels}</span></div>
           <h3>{item.name}</h3><p>{item.description}</p>
-          <div className="upgrade-effect">{item.effect}</div>
-          <button className="upgrade-button" disabled={maxed || scrap < (cost ?? 0)} onClick={() => onBuy(item.key)}>{maxed ? "FULLY UPGRADED" : <>UPGRADE <span>⚙ {cost}</span></>}</button>
+          <div className="upgrade-effect"><span>⚡ CURRENT BOOST</span><strong>{item.effect}</strong></div>
+          <div className="upgrade-progress" aria-label={`Upgrade level ${level} of ${item.levels}`}><div>{Array.from({ length: item.levels }, (_, index) => <i className={index < level ? "filled" : ""} key={index} />)}</div><small>{maxed ? "MAX POWER!" : `${item.levels - level} ${item.levels - level === 1 ? "upgrade" : "upgrades"} to max`}</small></div>
+          <button className="upgrade-button" disabled={maxed || scrap < (cost ?? 0)} onClick={() => onBuy(item.key)}>{maxed ? <>FULLY CHARGED <span>✓</span></> : <>POWER UP <span>⚙ {cost}</span></>}</button>
         </article>;
       })}</div>
     </section>
