@@ -71,6 +71,7 @@ export interface RoomSnapshot {
   humanId: string;
   revealCount: number;
   revealStarted: boolean;
+  passedPlayerIds: string[];
   nextLevel: number | null;
   awards: Award[];
   message: string;

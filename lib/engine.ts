@@ -23,6 +23,7 @@ export class AuctionRoom {
   private endsAt: number | null = null;
   private revealCount = 0;
   private revealStarted = false;
+  private passedPlayers = new Set<string>();
   private message = "Get ready to find a hidden gem.";
   private listeners = new Set<() => void>();
   private timer: ReturnType<typeof setTimeout> | null = null;
@@ -64,7 +65,7 @@ export class AuctionRoom {
       openingBid: config.openingBid, endsAt: this.endsAt, serverNow: Date.now(),
       unit: this.unit && publicUnit ? { ...publicUnit, items: this.unit.items.map(({ value, ...item }, index) => ({ ...item, ...(this.phase === "reveal" && this.revealStarted && index < this.revealCount ? { value } : {}) })) } : null,
       players: this.players.map((player): PlayerView => ({ id: player.id, name: player.name, cash: player.cash, isBot: player.isBot, profit: player.profit, unitsWon: player.unitsWon, bestUnitProfit: player.bestUnitProfit, losses: player.losses, moneyLeftOnTable: player.moneyLeftOnTable })),
-      humanId: this.humanId, revealCount: this.revealCount, revealStarted: this.revealStarted, nextLevel: this.phase === "results" && this.completedProfit > 0 ? this.level + 1 : null,
+      humanId: this.humanId, revealCount: this.revealCount, revealStarted: this.revealStarted, passedPlayerIds: [...this.passedPlayers], nextLevel: this.phase === "results" && this.completedProfit > 0 ? this.level + 1 : null,
       awards: [...this.awards], message: this.message,
     };
   };
@@ -75,6 +76,7 @@ export class AuctionRoom {
     if (this.phase !== "bidding") return { accepted: false, reason: "Bidding is closed." };
     if (this.endsAt === null || Date.now() > this.endsAt + 300) return { accepted: false, reason: "That bid arrived too late." };
     if (!player || !unit) return { accepted: false, reason: "Player not found." };
+    if (this.passedPlayers.has(playerId)) return { accepted: false, reason: "You passed on this unit." };
     if (unit.highestBidderId === playerId) return { accepted: false, reason: "You are already the high bidder." };
     const minNext = this.minimumBid(unit);
     if (!Number.isFinite(amount) || amount < minNext || !Number.isInteger(amount)) return { accepted: false, reason: `Minimum bid is ${minNext.toLocaleString()}.` };
@@ -92,6 +94,36 @@ export class AuctionRoom {
     return { accepted: true };
   }
 
+  pass(playerId: string): { accepted: boolean; reason?: string } {
+    if (this.phase !== "bidding" || !this.unit || this.endsAt === null || Date.now() > this.endsAt + 300) return { accepted: false, reason: "Bidding is closed." };
+    if (!this.players.some((player) => player.id === playerId)) return { accepted: false, reason: "Player not found." };
+    if (this.passedPlayers.has(playerId)) return { accepted: false, reason: "You already passed on this unit." };
+
+    this.passedPlayers.add(playerId);
+    if (this.unit.highestBidderId === playerId) {
+      const nextBid = [...this.unit.bids].reverse().find((bid) => !this.passedPlayers.has(bid.playerId));
+      this.unit.highestBidderId = nextBid?.playerId ?? null;
+      this.unit.highestBid = nextBid?.amount ?? this.unit.openingBid;
+      this.clearTimer();
+      if (nextBid) {
+        this.endsAt = Date.now() + 4000;
+        this.timer = setTimeout(() => this.sellUnit(), 4000);
+      } else {
+        this.endsAt = Date.now() + 6000;
+        this.timer = setTimeout(() => this.passUnit(), 6000);
+      }
+    }
+
+    this.message = `${this.players.find((player) => player.id === playerId)?.name ?? "A bidder"} passed on this unit.`;
+    if (this.passedPlayers.size >= this.players.length) {
+      this.passUnit();
+      return { accepted: true };
+    }
+    this.scheduleBotBids();
+    this.emit();
+    return { accepted: true };
+  }
+
   startNextLevel(): void {
     if (this.phase !== "results" || this.completedProfit <= 0) return;
     const human = this.players.find((player) => player.id === this.humanId);
@@ -104,6 +136,7 @@ export class AuctionRoom {
     ];
     this.phase = "intro";
     this.unit = null;
+    this.passedPlayers.clear();
     this.endsAt = null;
     this.completedProfit = 0;
     this.allBids = [];
@@ -151,6 +184,7 @@ export class AuctionRoom {
     ];
     this.phase = "intro";
     this.unit = null;
+    this.passedPlayers.clear();
     this.endsAt = null;
     this.completedProfit = 0;
     this.allBids = [];
@@ -175,6 +209,7 @@ export class AuctionRoom {
       highestBid: config.openingBid, highestBidderId: null, bids: [], passed: false, sold: false,
     };
     this.phase = "inspection";
+    this.passedPlayers.clear();
     this.revealStarted = false;
     this.revealCount = 0;
     this.endsAt = Date.now() + 5000;
@@ -196,10 +231,10 @@ export class AuctionRoom {
   private scheduleBotBids(): void {
     this.clearBotTimers();
     if (!this.unit || this.phase !== "bidding") return;
-    for (const bot of this.players.filter((player) => player.isBot)) {
+    for (const bot of this.players.filter((player) => player.isBot && !this.passedPlayers.has(player.id))) {
       const wait = bot.delay + Math.random() * 1500;
       this.botTimers.push(setTimeout(() => {
-        if (!this.unit || this.phase !== "bidding" || this.unit.highestBidderId === bot.id) return;
+        if (!this.unit || this.phase !== "bidding" || this.unit.highestBidderId === bot.id || this.passedPlayers.has(bot.id)) return;
         const total = this.unit.items.reduce((sum, item) => sum + item.value, 0);
         const estimate = total * (1 + (Math.random() * 2 - 1) * bot.noise);
         const limit = estimate * bot.aggression;
@@ -218,7 +253,7 @@ export class AuctionRoom {
     this.unit.passed = true;
     const total = this.unit.items.reduce((sum, item) => sum + item.value, 0);
     for (const player of this.players) player.moneyLeftOnTable += total;
-    this.message = `Passed! ${this.money(total)} left on the table.`;
+    this.message = `${this.unit.bids.length ? "Everyone backed out. " : "Passed! "}${this.money(total)} left on the table.`;
     this.showReveal();
   }
 

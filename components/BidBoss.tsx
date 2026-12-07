@@ -121,14 +121,14 @@ function UnitItemView({ item, revealed, showEstimate }: { item: VisibleItem; rev
   </div>;
 }
 
-function PlayerList({ players, highBidderId, humanId }: { players: PlayerView[]; highBidderId: string | null; humanId: string }) {
+function PlayerList({ players, highBidderId, humanId, passedPlayerIds }: { players: PlayerView[]; highBidderId: string | null; humanId: string; passedPlayerIds: string[] }) {
   const sorted = [...players].sort((a, b) => b.cash - a.cash);
   return <section className="panel players-panel" aria-label="Auction players">
     <h3 className="section-title">The bidders <span>{players.length} at the auction</span></h3>
     {sorted.map((player) => <div key={player.id} className={`player-row${highBidderId === player.id ? " leading" : ""}`}>
       <div className="avatar" aria-hidden="true">{AVATARS[player.id] ?? "🙂"}</div>
-      <div><div className="player-name">{player.name}{player.id === humanId && <span className="you-tag">YOU</span>}</div>
-        <div className="player-sub">{highBidderId === player.id ? "High bidder" : `${player.unitsWon} ${player.unitsWon === 1 ? "unit" : "units"} won`}</div></div>
+        <div><div className="player-name">{player.name}{player.id === humanId && <span className="you-tag">YOU</span>}</div>
+        <div className="player-sub">{highBidderId === player.id ? "High bidder" : passedPlayerIds.includes(player.id) ? "Passed · watching" : `${player.unitsWon} ${player.unitsWon === 1 ? "unit" : "units"} won`}</div></div>
       <div className={`player-money${highBidderId === player.id ? " leader" : ""}`}>{money(player.cash)}</div>
     </div>)}
   </section>;
@@ -282,6 +282,16 @@ export default function BidBoss() {
     }
   }, [room]);
 
+  const passAuction = useCallback(() => {
+    if (!room) return;
+    const result = room.pass("you");
+    if (!result.accepted) {
+      setToast(result.reason ?? "Could not pass on this unit.");
+      if (toastTimeout.current) window.clearTimeout(toastTimeout.current);
+      toastTimeout.current = window.setTimeout(() => setToast(""), 2100);
+    }
+  }, [room]);
+
   if (!started) return <HomeScreen scrap={scrap} gear={gear} career={career} collection={collection} muted={muted} onBuy={buyUpgrade} onToggleSound={() => setMuted((value) => !value)} onStart={() => {
     setLight((current) => ({ ...current, active: false }));
     setStarted(true);
@@ -345,15 +355,18 @@ export default function BidBoss() {
             {unit && snapshot.phase === "inspection" && <div className="bid-state inspection-bid-state"><small>GET READY · OPENING BID</small><strong>{money(unit.openingBid)}</strong></div>}
             {unit && snapshot.phase === "bidding" && <div className="bid-state"><small>{unit.highestBidderId ? `High bid · ${snapshot.players.find((player) => player.id === unit.highestBidderId)?.name ?? "Bidder"}` : "Opening bid"}</small><strong>{money(unit.highestBid)}</strong></div>}
             {snapshot.phase === "bidding" && <div className="bid-controls">
-              {unit?.highestBidderId === snapshot.humanId ? <div className="leading-note">🏆 You’re in the lead. Hang on to it!</div> : <>
-                <button className="primary bid-primary" onClick={() => submitBid(customBid ? Number(customBid) : minNext)} disabled={minNext > (human?.cash ?? 0)}><span>BID</span> {money(customBid ? Number(customBid) : minNext)} <i>→</i></button>
-                <label className="custom-bid-label" htmlFor="custom-bid">Or enter your own bid</label>
-                <div className="custom-bid-row"><span>$</span><input id="custom-bid" type="number" min={minNext} step={50} max={human?.cash ?? 0} value={customBid} onChange={(event) => setCustomBid(event.target.value)} placeholder={`Min ${minNext.toLocaleString()}`} /><button className="secondary custom-bid-submit" onClick={() => submitBid(Number(customBid))} disabled={!customBid || Number(customBid) < minNext || Number(customBid) > (human?.cash ?? 0)}>BID</button></div>
-                <div className="bid-buttons">{bids.slice(1).map((amount, index) => <button className="bid-button" key={`${index}-${amount}`} onClick={() => submitBid(amount)} disabled={amount > (human?.cash ?? 0)}><span>{index === 0 ? "Jump ahead" : "Big swing"}</span><strong>{money(amount)}</strong></button>)}</div>
+              {snapshot.passedPlayerIds.includes(snapshot.humanId) ? <div className="leading-note passed-note">↗ You passed on this unit. Watch the auction play out.</div> : <>
+                {unit?.highestBidderId === snapshot.humanId ? <div className="leading-note">🏆 You’re in the lead. Hang on to it!</div> : <>
+                  <button className="primary bid-primary" onClick={() => submitBid(customBid ? Number(customBid) : minNext)} disabled={minNext > (human?.cash ?? 0)}><span>BID</span> {money(customBid ? Number(customBid) : minNext)} <i>→</i></button>
+                  <label className="custom-bid-label" htmlFor="custom-bid">Or enter your own bid</label>
+                  <div className="custom-bid-row"><span>$</span><input id="custom-bid" type="number" min={minNext} step={50} max={human?.cash ?? 0} value={customBid} onChange={(event) => setCustomBid(event.target.value)} placeholder={`Min ${minNext.toLocaleString()}`} /><button className="secondary custom-bid-submit" onClick={() => submitBid(Number(customBid))} disabled={!customBid || Number(customBid) < minNext || Number(customBid) > (human?.cash ?? 0)}>BID</button></div>
+                  <div className="bid-buttons">{bids.slice(1).map((amount, index) => <button className="bid-button" key={`${index}-${amount}`} onClick={() => submitBid(amount)} disabled={amount > (human?.cash ?? 0)}><span>{index === 0 ? "Jump ahead" : "Big swing"}</span><strong>{money(amount)}</strong></button>)}</div>
+                </>}
+                <button className="pass-button" onClick={passAuction}>Pass on this unit <span>↗</span></button>
               </>}
             </div>}
           </section>}
-          <PlayerList players={snapshot.players} highBidderId={unit?.highestBidderId ?? null} humanId={snapshot.humanId} />
+          <PlayerList players={snapshot.players} highBidderId={unit?.highestBidderId ?? null} humanId={snapshot.humanId} passedPlayerIds={snapshot.passedPlayerIds} />
         </aside>
       </>}
     </div>

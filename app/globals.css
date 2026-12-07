@@ -2,7 +2,7 @@
 
 :root { color-scheme: dark; --bg: #120f1e; --panel: #1a1528; --line: #2c2540; --yellow: #f5c542; --green: #7ddc7a; --red: #ff7a6e; }
 * { box-sizing: border-box; }
-body { margin: 0; min-height: 100vh; background: var(--bg); color: #f7f4ff; font-family: var(--font-poppins), sans-serif; }
+body { margin: 0; min-height: 100vh; overflow-x: hidden; background: var(--bg); color: #f7f4ff; font-family: var(--font-poppins), sans-serif; }
 button { font: inherit; }
 button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
 .shell { width: min(1440px, 100%); min-height: 100vh; margin: 0 auto; padding: 28px clamp(16px, 4vw, 56px) 42px; }
@@ -78,6 +78,10 @@ button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--yellow
 .custom-bid-submit { min-height: 32px; padding: 0 12px; font-size: 10px; font-weight: 800; cursor: pointer; }
 .custom-bid-submit:disabled { cursor: not-allowed; opacity: .4; }
 .leading-note { padding: 18px 14px; border: 1px solid #5a4d22; border-radius: 14px; background: #f5c54219; color: #ffe27a; font-size: 12px; font-weight: 800; text-align: center; }
+.passed-note { border-color: #4b4056; background: #282137; color: #c7bdcf; }
+.pass-button { display: flex; width: 100%; min-height: 42px; align-items: center; justify-content: center; gap: 8px; margin-top: 10px; border: 1px solid #5b3e46; border-radius: 12px; background: #311e2b; color: #ffb0a8; font-size: 11px; font-weight: 800; cursor: pointer; transition: background .15s, border-color .15s, transform .15s; }
+.pass-button:hover { transform: translateY(-1px); border-color: #ff7a6e; background: #452531; }
+.pass-button span { font-size: 16px; }
 .inspection-bid-state { border-color: #685522; background: #f5c54218; }
 .inspection-bid-state strong { color: #ffd34b; }
 .reveal-panel { display: flex; min-height: 365px; flex-direction: column; padding: 21px; border-color: #4b3c5d; background: radial-gradient(ellipse at 92% 0%, #4a294c 0, #261b35 48%, #1a1528 82%); }
@@ -124,6 +128,53 @@ button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--yellow
 @media (max-width: 850px) { .game-grid { grid-template-columns: 1fr; }.scene-panel { min-height: 570px; }.side-column { display: grid; grid-template-columns: 1fr 1fr; align-items: stretch; }.players-panel { min-height: 300px; }.result-layout { grid-template-columns: 1fr; } }
 @media (max-width: 560px) { .shell { padding: 17px 12px 28px; }.topbar { margin-bottom: 14px; }.topmeta { gap: 6px; }.topmeta .pill:first-child { display: none; }.pill { padding: 7px 9px; font-size: 10px; }.scene-panel { min-height: 475px; padding: 13px; border-radius: 21px; }.scene { min-height: 335px; }.side-column { display: flex; }.phase-card { padding: 18px; }.players-panel { min-height: unset; }.unit-range { max-width: 140px; font-size: 11px; }.results-head { align-items: flex-start; flex-direction: column; }.results { padding: 20px 15px; }.leader-row { grid-template-columns: 28px 1fr auto; gap: 8px; padding: 11px 9px; }.leader-profit { font-size: 12px; }.result-actions { flex-wrap: wrap; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+
+/* Keep the auction board tied to the viewport width instead of stretching to
+   match the taller bidder/reveal column. This prevents very tall units on Vercel. */
+.game-grid { align-items: start; }
+.scene-panel { width: 100%; min-width: 0; min-height: 0; align-self: start; }
+.scene { flex: none; width: 100%; height: auto; min-height: 0; aspect-ratio: 1.52; }
+.side-column { min-width: 0; }
+.phase-card, .reveal-panel, .players-panel { min-width: 0; }
+.bid-buttons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.revealed-items { min-height: 0; }
+
+@media (max-width: 1000px) {
+  .game-grid { grid-template-columns: minmax(0, 1fr); }
+  .scene { aspect-ratio: 1.48; }
+  .side-column { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .reveal-panel { min-height: 365px; }
+}
+
+@media (max-width: 700px) {
+  .shell { padding: 16px 12px 28px; }
+  .topbar { align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+  .topmeta { justify-content: flex-start; flex-wrap: wrap; gap: 7px; }
+  .topmeta .pill:first-child { display: inline-flex; }
+  .game-grid { gap: 14px; }
+  .scene-panel { padding: 14px; border-radius: 22px; }
+  .scene-heading { gap: 12px; }
+  .scene-heading h1 { font-size: clamp(21px, 6vw, 30px); }
+  .unit-range { max-width: 42%; font-size: 11px; }
+  .scene { aspect-ratio: 1.18; border-radius: 15px; }
+  .side-column { display: flex; flex-direction: column; gap: 12px; }
+  .phase-card, .reveal-panel, .players-panel { width: 100%; padding: 17px; border-radius: 21px; }
+  .players-panel { min-height: 0; }
+  .reveal-panel { min-height: 350px; }
+  .revealed-items { max-height: 240px; }
+  .scene-caption { gap: 10px; font-size: 9px; }
+}
+
+@media (max-width: 420px) {
+  .topmeta .pill { padding: 7px 9px; font-size: 9px; }
+  .brand { font-size: 17px; }
+  .scene-panel { padding: 11px; }
+  .scene { aspect-ratio: 1.04; }
+  .bid-primary { min-height: 66px; font-size: 21px; }
+  .bid-buttons { gap: 6px; }
+  .bid-button { min-height: 48px; }
+  .section-title { align-items: flex-start; gap: 8px; }
+}
 
 .home-shell { width: min(1320px, 100%); min-height: 100vh; margin: 0 auto; padding: 28px clamp(16px, 4vw, 54px) 30px; }
 .home-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
